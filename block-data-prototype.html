@@ -7854,8 +7854,6 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
 <button class="link" @click="inspect(trace.k,'分析详情',v,true)">分析详情</button>
 <details v-if="v.text!==v.proof.original"><summary>对照 AI 原建议</summary>{{v.proof.original}}</details></template>
 <small v-else>{{v.basis}}</small>
-<details v-if="r.history[trace.k][i+1]"><summary style="cursor:pointer;color:#6844c5">查看变更对比</summary>
-<p class="box">上一版 · {{r.history[trace.k][i+1].text||'已清空'}}</p><p class="box">本版 · {{v.text||'已清空'}}</p></details>
 </article></template>
 <template v-else-if="trace.v?.proof">
 <div v-for="q in [trace.v.proof]">
