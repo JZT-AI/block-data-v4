@@ -724,6 +724,8 @@
 .bk .fac-rows{overflow-y:auto}
 .bk .fac-rows>button{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:12px;border:0;border-bottom:1px solid #edf0f6;border-radius:0}
 .bk .fac-rows button.is-current{background:#f4f0ff;box-shadow:inset 3px 0 #7050ca}
+.bk .fac-rows .fac-link{color:#2f5dd0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.bk .fac-rows .fac-link:hover{color:#1f45a8}
 .bk .fac-pin{display:inline-grid;place-items:center;width:26px;height:26px;color:white;border-radius:50%;font-size:12px;font-weight:600;flex:none;border:2px solid white}
 .bk .fac-rows small{display:block}
 @media(max-width:1100px){.bk .fac-layout{grid-template-columns:1fr}.bk .fac-rows{height:235px}.bk .fac-canvas{height:300px}}
@@ -7765,7 +7767,7 @@ function bkDemo(b,n){
  }return list
 }
 housingDataApp.component('bk-facilities',{
- props:['block','convert','pending','community'],
+ props:['block','convert','pending','community','refreshing'],
  data(){return {cats:bkKinds,group:'全部',sub:'',keyword:'',selected:'',map:null,markers:[],online:false,alive:true}},
  computed:{
  all(){if(this.community){const seen=new Set(),v=h=>Number.isFinite(h.viewings)?h.viewings:-1;return (this.block.homes||[]).filter(h=>!seen.has(h.id)&&seen.add(h.id)).sort((a,b)=>v(b)-v(a)||String(a.id).localeCompare(String(b.id))).map(h=>({...h,sub:h.id,address:h.point?'':'无法定位',extra:'近期带看 '+(Number.isFinite(h.viewings)?h.viewings+' 次':'—'),color:'#3168c8'}))}return (this.block.facilities||[]).filter(x=>bkIn(x.point,this.block.points))},
@@ -7801,7 +7803,7 @@ housingDataApp.component('bk-facilities',{
  if(fit)m.setFitView([poly],false,[35,35,35,35])}
  },
  template:`<article class="fac">
-<div class="bar"><h3>{{community?'关联小区':'配套明细'}} <small>{{all.length}} {{community?'个小区':'个点位'}}</small></h3><small>模拟数据 · {{online?'高德地图':'离线示意图'}} · {{community?'按近期带看次数从高到低排序':block.poiAt||'暂无批次'}}</small></div>
+<div class="bar"><h3>{{community?'关联小区':'配套明细'}} <small>{{all.length}} {{community?'个小区':'个点位'}}</small></h3><div v-if="community" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><small>模拟数据 · {{online?'高德地图':'离线示意图'}} · 按近期带看次数从高到低排序<template v-if="block.relationUpdatedAt"> · 最近更新 {{block.relationUpdatedAt}}</template></small><button class="pri" :disabled="refreshing" @click="$emit('refresh')">{{refreshing?'更新中…':'更新'}}</button></div><small v-else>模拟数据 · {{online?'高德地图':'离线示意图'}} · {{block.poiAt||'暂无批次'}}</small></div>
 <p v-if="pending" class="box">围栏修改尚未保存，当前展示已保存范围。</p>
 <p v-if="!block.points.length" class="box">请先在基础信息中绘制并保存电子围栏。</p>
 <p v-else-if="community?!block.homes?.length:!block.facilities" class="box">{{community?'暂无有效关联小区':'当前围栏暂无匹配结果，等待平台更新关联。'}}</p>
@@ -7818,7 +7820,7 @@ housingDataApp.component('bk-facilities',{
 <text y="2.8" text-anchor="middle" font-size="8" fill="white" font-weight="600">{{i+1}}</text></g></template></svg>
 </div>
 <div class="fac-rows" ref="rows"><button v-for="(x,i) in visible" :key="x.id" :class="{'is-current':x.id===current.id}" @click="choose(x,false)">
-<span class="fac-pin" :style="{background:x.color}">{{i+1}}</span><span><strong>{{x.name}}</strong><small>{{x.sub}}{{x.address?' · '+x.address:''}}</small><small v-if="x.extra">{{x.extra}}</small></span></button>
+<span class="fac-pin" :style="{background:x.color}">{{i+1}}</span><span><strong v-if="!community">{{x.name}}</strong><span v-else class="fac-link" role="link" tabindex="0" :title="'查看主小区详情'" :aria-label="'查看主小区详情 '+x.name" @click.stop="$emit('open-community',x.id)" @keydown.enter.stop="$emit('open-community',x.id)" @keydown.space.prevent.stop="$emit('open-community',x.id)">{{x.name}}</span><small>{{x.sub}}{{x.address?' · '+x.address:''}}</small><small v-if="x.extra">{{x.extra}}</small></span></button>
 <p v-if="!visible.length" style="text-align:center">没有匹配结果，<button class="link" @click="reset">重置筛选</button></p></div></div>
 </template></article>`
 })
@@ -7869,7 +7871,7 @@ housingDataApp.component('bk-supply',{
  <small>合计仅含可分类的贝壳在售业务房源，统计范围与上方贝壳采集值可能不同。<span v-if="d.missing">未分类 {{d.missing}} 套</span></small></template>
  <p v-else>当前板块暂无有效分布结果。</p></article>`
 })
-BK_BLOCKS.forEach((b,i)=>{b.facilities=bkDemo(b,i);bkPrepare(b,i);b.data['特色定位']=bkTheme[i]+'。';b.poiAt='2026-12-29 14:00'})
+BK_BLOCKS.forEach((b,i)=>{b.facilities=bkDemo(b,i);bkPrepare(b,i);b.data['特色定位']=bkTheme[i]+'。';b.poiAt='2026-12-29 14:00';b.relationUpdatedAt='2026-12-29 14:00'})
 const bkSnapshot=JSON.parse(JSON.stringify(BK_BLOCKS))
 function bkContext(b,k){
  const kinds=bkKinds.some(c=>c.name===k)?[k]:({板块优势:["休闲配套"],板块不足:["交通出行"],置业适配分析:["交通出行"]})[k]||[]
@@ -7883,7 +7885,7 @@ data(){
 const groups={"基础信息": [], "关联小区": [], "板块画像": ["特色定位", "板块简介", "板块优势", "板块不足"], "板块配套": ["交通出行", "教育配套", "商业配套", "医疗配套", "休闲配套"], "房产供求": ["挂牌分析", "成交分析"], "市场分析": ["置业适配分析", "板块竞争力分析", "规划与发展分析"]},fields=Object.values(groups).flat();
 return {aliasDraft:"",demoGap:false,brief:{note:'',links:[]},configuredAt:'—',attempted:false,areaOpen:false,areaQuery:"",fields,logs:[],rules:fields.map(k=>({k,on:false,days:'',next:null})),draft:[],day:0,report:'',groups,trace:null,goals:{"特色定位": "用一句话说明板块最具辨识度的特点", "板块简介": "区位、发展背景、产业就业、成熟度及片区差异。无依据不推断人口结构", "板块优势": "概括有证据的相对优势、受益范围及实际居住影响", "板块不足": "关注覆盖缺口、道路割裂、噪声及其他实际居住限制", "交通出行": "运营线路、通勤接驳与覆盖差异，区分直线和步行距离", "教育配套": "学段分布与就学便利性，距离不等于入学资格", "商业配套": "日常采购、集中消费及不同片区的选择", "医疗配套": "基层服务、医院类型、核实等级与可达性", "休闲配套": "公园、运动、文体活动及公共空间的使用条件", "挂牌分析": "基于有效在售快照分析供应结构、户型、预算和选择限制", "成交分析": "使用实际成交样本，说明价格、结构与样本局限，无连续可比数据不判断趋势", "置业适配分析": "结合预算、产品、配套说明适配需求和取舍，不推断真实客户构成", "板块竞争力分析": "结合可比的预算、就业方向和产品比较备选板块，说明差异和限制", "规划与发展分析": "按已建成、在建、已批复、规划中区分项目，说明对生活的潜在影响及不确定性"},tabs:Object.keys(groups),
 list:BK_BLOCKS,
-geo:null,keyword:'',places:[],hint:'',loadingMap:false,drawing:false,poi:null,points:[],undos:[],drag:null,zoom:1,q:'',district:'',page:1,r:null,tab:'',form:null,original:null,modal:'',chosen:[],scenario:'正常返回',msg:''}
+geo:null,keyword:'',places:[],hint:'',loadingMap:false,drawing:false,poi:null,points:[],undos:[],drag:null,zoom:1,q:'',district:'',page:1,r:null,relationBusy:false,tab:'',form:null,original:null,modal:'',chosen:[],scenario:'正常返回',msg:''}
 },
 computed:{
 local(){return this.list.filter(x=>x.city===this.city)},districtSelection:{get(){return this.form.d.split('、').filter(Boolean)},set(v){this.form.d=v.join('、')}},districts(){let sample={'西安市':'新城区 碑林区 莲湖区 灞桥区 未央区 雁塔区 阎良区 临潼区 长安区 高陵区 鄠邑区 蓝田县 周至县','南京市':'玄武区 秦淮区 建邺区 鼓楼区 浦口区 栖霞区 雨花台区 江宁区 六合区 溧水区 高淳区','无锡市':'梁溪区 锡山区 惠山区 滨湖区 新吴区 江阴市 宜兴市','合肥市':'瑶海区 庐阳区 蜀山区 包河区 长丰县 肥东县 肥西县 庐江县 巢湖市','苏州市':'虎丘区 吴中区 相城区 姑苏区 吴江区 常熟市 张家港市 昆山市 太仓市','芜湖市':'镜湖区 鸠江区 弋江区 湾沚区 繁昌区 南陵县 无为市'};return [...new Set([...this.local.flatMap(x=>x.d.split('、').filter(Boolean)),...(sample[this.city]||'').split(' ')])]},
@@ -7992,6 +7994,24 @@ down(e){if(e.button!==0||(!this.drawing&&e.target.dataset.point===undefined))ret
 move(e){if(this.drag!==null)this.points[this.drag]=this.xy(e)},
 status(b){let j=b.job;return !j?'未获取':j.busy?'分析中':j.rev!==b.rev?'需重新分析':j.failed?'分析失败':j.bad?'部分失败':j.items.some(x=>!x.done)?'待处理':'已处理'},
 locked(b){return b.job?.busy||b.job?.rev===b.rev&&b.job.items.some(x=>!x.done)},action(){this.scenario='正常返回';if(this.locked(this.r)){this.modal='分析结果';return}this.brief={note:'',links:[]};this.chosen=[...this.fields];this.modal='AI智能分析'},complete(b){this.finishReview();if(b.deferred?.length){let keys=b.deferred;b.deferred=[];b.job={rev:b.rev,keys,items:[],bad:false,time:this.time()};this.applyDue(b,keys)}this.loadForm()},endRound(){let b=this.r;if(this.pending||b.job.busy)return;b.job.items.forEach(x=>x.done||= '已结束');b.job.bad=false;this.complete(b);this.notice('本次分析已结束，原内容保留')},
+refreshRelations(){
+ const b=this.r;if(!b||this.relationBusy)return
+ if(this.pts(b)!==this.pts(this.form))return this.notice('请先保存围栏修改，再更新关联关系')
+ this.relationBusy=true
+ setTimeout(()=>{
+  this.relationBusy=false
+  if(this.r!==b)return
+  const before=(b.homes||[]).map(x=>x.id)
+  const base=bkSnapshot.find(x=>x.id===b.id)?.homes||b.homes||[]
+  const next=base.filter(x=>!x.point||bkIn(x.point,b.points))
+  const after=next.map(x=>x.id)
+  b.homes=this.copy(next)
+  b.relationUpdatedAt=this.time()
+  const added=after.filter(id=>!before.includes(id)).length,removed=before.filter(id=>!after.includes(id)).length
+  this.notice('关联小区已更新 · 共 '+after.length+' 个'+(added||removed?'（新增 '+added+'、移出 '+removed+'）':''))
+ },400)
+},
+openCommunity(id){const h=(this.r?.homes||[]).find(x=>x.id===id);if(!h)return this.notice('主小区已失效');this.$root.openObject({id:h.id,name:h.name,city:this.r.city,district:this.r.d,block:this.r.name,sourceCount:0,relation:'已关联',risk:'无风险',fieldStatus:'正常',reviewStatus:'来源初始化',dataUpdatedAt:this.r.relationUpdatedAt||this.time()})},
 create(){this.detail({meta:{},id:'',name:'',alias:'',city:this.city,d:'',points:[],rev:0,data:{},source:{}})},
 cancel(){if(this.modal==='编辑围栏'){this.mapBack();return}if(this.modal==='分析结果'){if(this.suggestions.some(x=>x.draft!==null)&&!confirm('放弃未保存的编辑？建议将保留待处理。'))return;for(let x of this.suggestions){x.draft=null;x.check=false}this.finishReview();return}this.modal=''},
 pts(b){return b.points.map(p=>p.join(',')).join(' ')},
@@ -8002,7 +8022,7 @@ for(const k of this.fields){if(b.data[k]!=null)b.data[k]=b.data[k].trim()}this.a
 let dup=this.local.find(x=>x.id!==b.id&&x.name===b.name);if(dup&&!confirm(dup.d+'已有同名板块 '+dup.id+'，确认属于其他范围？'))return;
 let diff=this.changed;
 if((!o||this.pts(b)!==this.pts(o))&&b.points.length&&this.local.some(x=>x.id!==b.id&&x.points.length&&x.points.some(([u,v])=>u>=Math.min(...b.points.map(y=>y[0]))&&u<=Math.max(...b.points.map(y=>y[0]))&&v>=Math.min(...b.points.map(y=>y[1]))&&v<=Math.max(...b.points.map(y=>y[1]))))&&!confirm('与已有板块范围可能重叠，确认保存？'))return;if(o&&o.rev!==b.rev)return this.notice('记录已更新，请重新打开');
-diff.forEach(k=>{b.source[k]='';this.stamp(b,k,'人工编辑')});this.attempted=false;b.rev++;b.time=this.time();if(o&&this.pts(o)!==this.pts(b)){b.facilities=b.points.length?(bkSnapshot.find(x=>x.id===b.id)?.facilities||[]).filter(x=>bkIn(x.point,b.points)):null;b.poiAt=b.points.length?o.poiAt:null;b.homes=(bkSnapshot.find(x=>x.id===b.id)?.homes||[]).filter(x=>!x.point||bkIn(x.point,b.points));b.dist=null;b.stats=null}if(o&&(o.name!==b.name||o.d.split('、').sort().join()!==b.d.split('、').sort().join()||JSON.stringify(o.points)!==JSON.stringify(b.points))){b.samples={};b.citations={};for(let k of this.fields)if(!diff.includes(k)&&b.source[k]){b.source[k]='范围已变，请复核 · '+b.source[k]}}if(o){b.job=o.job;if(b.job&&!b.job.busy&&b.job.rev===o.rev&&b.d===o.d&&b.name===o.name&&this.pts(b)===this.pts(o)){b.job.items=b.job.items.filter(x=>!diff.includes(x.k));b.job.rev=b.rev;b.job.bad=b.job.items.some(x=>!x.done&&x.reason)}Object.assign(o,b)}else{b.id='BK-'+(1000+this.list.length);this.list.unshift(b);this.reset()}if(o)this.loadForm();else {let current=this.tab;this.detail(this.list[0]);this.tab=current}this.modal='';this.notice('板块已保存');},
+diff.forEach(k=>{b.source[k]='';this.stamp(b,k,'人工编辑')});this.attempted=false;b.rev++;b.time=this.time();if(o&&this.pts(o)!==this.pts(b)){b.facilities=b.points.length?(bkSnapshot.find(x=>x.id===b.id)?.facilities||[]).filter(x=>bkIn(x.point,b.points)):null;b.poiAt=b.points.length?o.poiAt:null;b.homes=(bkSnapshot.find(x=>x.id===b.id)?.homes||[]).filter(x=>!x.point||bkIn(x.point,b.points));b.relationUpdatedAt=this.time();b.dist=null;b.stats=null}if(o&&(o.name!==b.name||o.d.split('、').sort().join()!==b.d.split('、').sort().join()||JSON.stringify(o.points)!==JSON.stringify(b.points))){b.samples={};b.citations={};for(let k of this.fields)if(!diff.includes(k)&&b.source[k]){b.source[k]='范围已变，请复核 · '+b.source[k]}}if(o){b.job=o.job;if(b.job&&!b.job.busy&&b.job.rev===o.rev&&b.d===o.d&&b.name===o.name&&this.pts(b)===this.pts(o)){b.job.items=b.job.items.filter(x=>!diff.includes(x.k));b.job.rev=b.rev;b.job.bad=b.job.items.some(x=>!x.done&&x.reason)}Object.assign(o,b)}else{b.id='BK-'+(1000+this.list.length);this.list.unshift(b);this.reset()}if(o)this.loadForm();else {let current=this.tab;this.detail(this.list[0]);this.tab=current}this.modal='';this.notice('板块已保存');},
 waiting(k){return !this.stale&&this.r?.job?.items.some(x=>x.k===k&&!x.done&&!x.reason)},
 result(b,k,missing,links=[],gap=false){let refs=links.filter(x=>!this.fields.some(f=>x.note.includes(f))||x.note.includes(k)).map(x=>'模拟引用 · '+x.note+' · '+x.url);if(gap&&!refs.length)missing=true;const sg=b.samples?.[k]&&(BK_SUGG[b.name]||{})[k];const sample=b.samples?.[k],ctx=bkContext(b,k)
 let val=sg?.[0]||sample||'';if(k==='成交分析'&&b.stats?.[1]==null)missing=true
@@ -8064,7 +8084,7 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
 <input ref="aliasInput" aria-label="别名" placeholder="输入别名，回车添加" v-model="aliasDraft" @input="aliasInput" @paste="pasteAliases" @keydown.enter="if(!$event.isComposing&&$event.keyCode!==229){$event.preventDefault();addAlias()}" @blur="addAlias"></div>
 </article><article class="bk-fence"><h3 class="bi-head blue"><span><svg class="bi-mark" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 5L9 3L15 6L21 4V19L15 21L9 18L3 20ZM9 3V18M15 6V21"/></svg>电子围栏 <span v-if="!r.id" class="text-red-500">*</span></span><button class="link" @click="openMap">{{form.points.length?'编辑围栏':'绘制围栏'}}</button></h3><div class="map"><svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" role="button" tabindex="0" @keydown.enter="openMap" @click="openMap" aria-label="围栏预览"><path d="M66 -5 Q155 90 106 146 T125 230" fill="none" stroke="#b8dcf7" stroke-width="15"/><polygon :points="previewPts(form)" fill="#8b5cf638" stroke="#7552dc" stroke-width="2"/><text x="200" y="111" text-anchor="middle">{{form.points.length?form.name:'暂无电子围栏'}}</text></svg></div><small>范围示意 · {{form.points.length}} 个边界点</small><small style="color:#c93e42" v-if="attempted&&!r.id&&!form.points.length">请绘制有效的电子围栏</small></article>
 </div><template v-else-if="tab==='关联小区'">
-<bk-facilities v-if="r.id" :key="'homes'+r.id+pts(r)" :block="r" :community="true" :convert="lng" :pending="pts(r)!==pts(form)"></bk-facilities>
+<bk-facilities v-if="r.id" :key="'homes'+r.id+pts(r)" :block="r" :community="true" :convert="lng" :pending="pts(r)!==pts(form)" :refreshing="relationBusy" @refresh="refreshRelations" @open-community="openCommunity"></bk-facilities>
 <p v-else class="box">保存板块后展示围栏内有效关联的小区。</p>
 </template><template v-else>
 <bk-supply v-if="tab==='房产供求'" :block="r"></bk-supply>
