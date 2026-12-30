@@ -7853,7 +7853,7 @@ data(){
 const groups={"基础信息": [], "关联小区": [], "板块画像": ["特色定位", "板块简介", "产业就业", "居住环境", "板块优势", "板块不足"], "板块配套": ["交通出行", "教育配套", "商业配套", "医疗配套", "休闲配套"], "房产供求": ["挂牌分析", "成交分析"], "市场分析": ["置业适配分析", "板块竞争力分析", "规划与发展分析"]},fields=Object.values(groups).flat();
 return {realClient:'GPT',realClientNames:['WorkBuddy','Kimi','Doubao','Gemini','DSH','GPT'],realProofs:{},aliasDraft:"",demoGap:false,configuredAt:'—',attempted:false,areaOpen:false,areaQuery:"",fields,logs:[],rules:fields.map(k=>({k,on:false,days:'',next:null})),draft:[],day:0,report:'',groups,trace:null,goals:{"特色定位": "用一句话说明板块最具辨识度的特点", "板块简介": "区位、发展背景、产业就业、成熟度及片区差异。无依据不推断人口结构", "产业就业": "结合产业办公点位与公开资料，说明重点园区、就业中心和产业项目进展", "居住环境": "结合住宅分布和已核实资料，说明自然资源、环境影响及适用范围", "板块优势": "概括有证据的相对优势、受益范围及实际居住影响", "板块不足": "关注覆盖缺口、道路割裂、噪声及其他实际居住限制", "交通出行": "结合站点分布与重大交通工程，区分现状与规划", "教育配套": "学段分布与就学便利性，距离不等于入学资格", "商业配套": "日常采购、集中消费及不同片区的选择", "医疗配套": "基层服务、医院类型、核实等级与可达性", "休闲配套": "公园、运动、文体活动及公共空间的使用条件", "挂牌分析": "基于有效在售快照分析供应结构、户型、预算和选择限制", "成交分析": "使用实际成交样本，说明价格、结构与样本局限，无连续可比数据不判断趋势", "置业适配分析": "结合总价、户型、交通、配套及居住环境，说明适合的置业需求与取舍", "板块竞争力分析": "结合可比的预算、就业方向和产品比较备选板块，说明差异和限制", "规划与发展分析": "按已建成、在建、已批复、规划中区分项目，说明对生活的潜在影响及不确定性"},tabs:Object.keys(groups),
 list:BK_BLOCKS,
-geo:null,keyword:'',places:[],hint:'',loadingMap:false,drawing:false,poi:null,points:[],undos:[],drag:null,zoom:1,q:'',district:'',page:1,r:null,relationBusy:false,tab:'',form:null,original:null,modal:'',chosen:[],scenario:'正常返回',msg:''}
+geo:null,keyword:'',places:[],hint:'',loadingMap:false,drawing:false,poi:null,points:[],undos:[],drag:null,zoom:1,fencePreviewMap:null,fencePreviewOnline:false,fencePreviewLoading:false,fencePreviewHint:'',q:'',district:'',page:1,r:null,relationBusy:false,tab:'',form:null,original:null,modal:'',chosen:[],scenario:'正常返回',msg:''}
 },
 computed:{
 local(){return this.list.filter(x=>x.city===this.city)},realBlocks(){return this.list.filter(x=>x.realSample)},districtSelection:{get(){return this.form.d.split('、').filter(Boolean)},set(v){this.form.d=v.join('、')}},districts(){let sample={'西安市':'新城区 碑林区 莲湖区 灞桥区 未央区 雁塔区 阎良区 临潼区 长安区 高陵区 鄠邑区 蓝田县 周至县','南京市':'玄武区 秦淮区 建邺区 鼓楼区 浦口区 栖霞区 雨花台区 江宁区 六合区 溧水区 高淳区','无锡市':'梁溪区 锡山区 惠山区 滨湖区 新吴区 江阴市 宜兴市','合肥市':'瑶海区 庐阳区 蜀山区 包河区 长丰县 肥东县 肥西县 庐江县 巢湖市','苏州市':'虎丘区 吴中区 相城区 姑苏区 吴江区 常熟市 张家港市 昆山市 太仓市','芜湖市':'镜湖区 鸠江区 弋江区 湾沚区 繁昌区 南陵县 无为市'};return [...new Set([...this.local.flatMap(x=>x.d.split('、').filter(Boolean)),...(sample[this.city]||'').split(' ')])]},
@@ -7871,7 +7871,7 @@ created(){for(const b of this.list){
  for(const k of this.fields){b.history[k]=[]}
 }
 this.applyRealClient(this.realClient);
-},mounted(){this.outside=e=>{if(!this.$refs.picker?.contains(e.target))this.areaOpen=false};document.addEventListener('pointerdown',this.outside)},beforeUnmount(){document.removeEventListener('pointerdown',this.outside)},watch:{tab(){this.areaOpen=false},r(){this.areaOpen=false},modal(v){if(v!=='编辑围栏'&&this.geo){this.geo.destroy();this.geo=null}},city(v){this.trace=null;if(this.r&&v===this.r.city)return;if(this.dirty&&!confirm('放弃当前板块未保存的修改？')){this.$root.currentCity=this.r.city;return}this.r=null;this.modal='';this.reset()},menu(){this.trace=null;this.modal=''}},
+},mounted(){this.outside=e=>{if(!this.$refs.picker?.contains(e.target))this.areaOpen=false};document.addEventListener('pointerdown',this.outside)},beforeUnmount(){document.removeEventListener('pointerdown',this.outside);this.destroyFencePreview()},watch:{tab(v){this.areaOpen=false;if(v===this.tabs[0]){this.$nextTick(()=>this.ensureFencePreview())}else{this.destroyFencePreview()}},r(v){this.areaOpen=false;this.destroyFencePreview();if(v&&this.tab===this.tabs[0]){this.$nextTick(()=>this.ensureFencePreview())}},'form.points':{handler(){if(this.fencePreviewMap)this.$nextTick(()=>this.renderFencePreview(true))},deep:true},'r.points':{handler(){if(this.fencePreviewMap)this.$nextTick(()=>this.renderFencePreview(true))},deep:true},modal(v){if(v!=='编辑围栏'&&this.geo){this.geo.destroy();this.geo=null}},city(v){this.trace=null;if(this.r&&v===this.r.city)return;if(this.dirty&&!confirm('放弃当前板块未保存的修改？')){this.$root.currentCity=this.r.city;return}this.r=null;this.modal='';this.reset()},menu(){this.trace=null;this.modal=''}},
 methods:{
 splitAliases(v){return [...new Set((v||'').split(/[、,，\r\n]/).map(x=>x.trim()).filter(Boolean))]},
 addAlias(){if(!this.form)return;this.form.alias=this.splitAliases((this.form.alias||'')+'、'+this.aliasDraft).join('、');this.aliasDraft=''},
@@ -7996,22 +7996,74 @@ simulate(initial=false){
  this.report=task+(keys.some(k=>bkCollectFields.has(k))?' · 模拟智能信息采集':'')+' · 已直接写入 '+count+' 项'
 },
 detail(b){this.attempted=false;this.r=b;this.tab=this.tabs[0];this.loadForm()},remove(b){if(b.job?.busy)return this.notice('分析进行中的板块暂不可删除，请等待本次分析结束');if(!confirm('删除板块「'+b.name+'」？平台内围栏、分析内容、版本、待处理分析和主小区归属关联将一并删除；关联主小区、房源和统计结果不受影响。删除后不可恢复。'))return;this.list=this.list.filter(x=>x!==b);this.page=Math.max(1,Math.min(this.page,Math.ceil(this.rows.length/6)));this.notice('板块已删除')},snapshot(b){return JSON.stringify([b.name,b.d,b.alias,b.points,b.data])},
-loadForm(){this.aliasDraft="";this.original=this.r;this.form=this.copy(this.r);this.start=this.snapshot(this.form)},
+loadForm(){this.aliasDraft="";this.original=this.r;this.form=this.copy(this.r);this.start=this.snapshot(this.form);this.$nextTick(()=>{if(this.fencePreviewMap)this.renderFencePreview(true)})},
 discard(){if(confirm('放弃未保存的修改？'))this.loadForm()},leave(){if(this.dirty&&!confirm('放弃未保存的修改并返回列表？'))return;this.page=Math.max(1,Math.min(this.page,Math.ceil(this.rows.length/6)));this.r=null;this.form=null;this.original=null},
 openMap(){this.points=this.copy(this.form.points);this.undos=[];this.drag=null;this.zoom=1;this.modal='编辑围栏';this.keyword='';this.places=[];this.drawing=false;this.hint='';this.$nextTick(()=>this.loadMap())},
 origin(){return {'西安市':[109.04,34.27],'南京市':[118.79,32.06],'无锡市':[120.31,31.49],'苏州市':[120.58,31.30],'芜湖市':[118.38,31.33],'合肥市':[117.23,31.82]}[this.city]},
 lng(p){let [x,y]=this.origin();return [+(x+(p[0]-200)/6000).toFixed(7),+(y-(p[1]-110)/7000).toFixed(7)]},
 pixel(p){let [x,y]=this.origin();return [Math.round((p.getLng()-x)*600000)/100+200,110-Math.round((p.getLat()-y)*700000)/100]},
+ensureAmap(){
+ if(window.AMap?.Map)return Promise.resolve('ok')
+ let key='',security='';try{key=localStorage.getItem('aiHouseAmapKey')||'';security=localStorage.getItem('aiHouseAmapSecurity')||''}catch{}
+ if(!key)return Promise.resolve('no-key')
+ if(window.__bkAmapPromise)return window.__bkAmapPromise
+ if(security)window._AMapSecurityConfig={securityJsCode:security}
+ window.__bkAmapPromise=new Promise(resolve=>{
+  let script=document.createElement('script');script.src='https://webapi.amap.com/maps?v=2.0&plugin=AMap.PlaceSearch&key='+encodeURIComponent(key)
+  script.onload=()=>resolve(window.AMap?.Map?'ok':'failed')
+  script.onerror=()=>{window.__bkAmapPromise=null;resolve('failed')}
+  document.head.append(script)
+ })
+ return window.__bkAmapPromise
+},
+ensureFencePreview(){
+ if(!this.r||this.tab!==this.tabs[0]||!this.$refs.fencePreview)return
+ this.fencePreviewHint='';this.fencePreviewLoading=true
+ this.ensureAmap().then(state=>{
+  this.fencePreviewLoading=false
+  if(!this.r||this.tab!==this.tabs[0]||!this.$refs.fencePreview)return
+  if(state==='ok'){this.initFencePreview();return}
+  this.fencePreviewOnline=false
+  this.fencePreviewHint=state==='no-key'?'未配置高德授权，当前为离线示意图。':'高德地图加载失败，当前为离线示意图。'
+ })
+},
+initFencePreview(){
+ if(!this.r||this.tab!==this.tabs[0]||!this.$refs.fencePreview||this.fencePreviewOnline)return
+ try{
+  if(this.fencePreviewMap){try{this.fencePreviewMap.destroy()}catch{};this.fencePreviewMap=null}
+  let m=Vue.markRaw(new AMap.Map(this.$refs.fencePreview,{center:this.origin(),zoom:13,viewMode:'2D'}))
+  this.fencePreviewMap=m;this.fencePreviewOnline=true;this.fencePreviewHint=''
+  m.on('complete',()=>{if(this.fencePreviewMap===m)this.renderFencePreview(true)})
+  this.renderFencePreview(true)
+ }catch(e){
+  this.fencePreviewMap=null;this.fencePreviewOnline=false;this.fencePreviewHint='地图初始化失败，当前为离线示意图。'
+ }
+},
+renderFencePreview(fit=false){
+ let m=this.fencePreviewMap;if(!m||!this.form)return
+ try{
+  m.clearMap();const pts=this.form.points||[];if(!pts.length)return
+  const path=pts.map(p=>this.lng(p))
+  if(path.length>=3){const poly=new AMap.Polygon({path,strokeColor:'#7047d9',strokeWeight:2,fillColor:'#9475ee',fillOpacity:.1});m.add(poly);if(fit)m.setFitView([poly],false,[35,35,35,35])}
+  else if(path.length===2){const line=new AMap.Polyline({path,strokeColor:'#7047d9'});m.add(line);if(fit)m.setFitView([line],false,[35,35,35,35])}
+  else if(path.length===1){m.setCenter(path[0])}
+ }catch(e){}
+},
+destroyFencePreview(){
+ if(this.fencePreviewMap){try{this.fencePreviewMap.destroy()}catch{};this.fencePreviewMap=null}
+ this.fencePreviewOnline=false;this.fencePreviewHint=''
+},
 loadMap(){
-if(this.geo)return;let key,security;try{key=localStorage.getItem('aiHouseAmapKey');security=localStorage.getItem('aiHouseAmapSecurity')}catch{}
-if(window.AMap?.Map)return this.initMap()
-if(!key){this.hint='未配置高德授权，当前为离线示意图，地点搜索不可用。';return}
-this.loadingMap=true;if(security)window._AMapSecurityConfig={securityJsCode:security}
-let script=document.createElement('script');script.src='https://webapi.amap.com/maps?v=2.0&plugin=AMap.PlaceSearch&key='+encodeURIComponent(key);script.onload=()=>this.initMap();script.onerror=()=>{this.loadingMap=false;this.hint='高德地图加载失败，当前为离线示意图。'};document.head.append(script)
+ if(this.geo)return;this.loadingMap=true;this.hint=''
+ this.ensureAmap().then(state=>{
+  this.loadingMap=false;if(this.modal!=='编辑围栏')return
+  if(state==='ok')return this.initMap()
+  this.hint=state==='no-key'?'未配置高德授权，当前为离线示意图，地点搜索不可用。':'高德地图加载失败，当前为离线示意图。'
+ })
 },
 initMap(){this.hint="";this.loadingMap=false;if(!this.$refs.amap||this.geo)return;try{this.$refs.amap.style.display='block';let m=Vue.markRaw(new AMap.Map(this.$refs.amap,{center:this.origin(),zoom:13,viewMode:'2D'}));this.geo=m;m.on('click',e=>{if(!this.drawing)return;this.remember();this.points.push(this.pixel(e.lnglat));this.renderMap()});this.renderMap(true)}catch{this.hint='地图初始化失败，当前为离线示意图。';this.geo=null}},
-renderMap(fit=false){let m=this.geo;if(!m)return;m.clearMap();let path=this.points.map(p=>this.lng(p));if(path.length>=3)m.add(new AMap.Polygon({path,strokeColor:'#35a256',strokeWeight:3,fillColor:'#6dc956',fillOpacity:.32}));else if(path.length===2)m.add(new AMap.Polyline({path,strokeColor:'#35a256'}))
-path.forEach((position,i)=>{let marker=new AMap.Marker({position,draggable:true,bubble:false,offset:new AMap.Pixel(-11,-11),content:'<div style="background:#35a256;border:2px solid white;border-radius:50%;text-align:center;width:22px;height:22px;font:12px/18px sans-serif;color:white">'+(i+1)+'</div>'});marker.on('dragend',e=>{this.remember();this.points[i]=this.pixel(e.lnglat);this.renderMap()});m.add(marker)});if(fit&&path.length)m.setFitView()},
+renderMap(fit=false){let m=this.geo;if(!m)return;m.clearMap();let path=this.points.map(p=>this.lng(p));if(path.length>=3)m.add(new AMap.Polygon({path,strokeColor:'#7047d9',strokeWeight:3,fillColor:'#9475ee',fillOpacity:.22}));else if(path.length===2)m.add(new AMap.Polyline({path,strokeColor:'#7047d9'}))
+path.forEach((position,i)=>{let marker=new AMap.Marker({position,draggable:true,bubble:false,offset:new AMap.Pixel(-11,-11),content:'<div style="background:#7047d9;border:2px solid white;border-radius:50%;text-align:center;width:22px;height:22px;font:12px/18px sans-serif;color:white">'+(i+1)+'</div>'});marker.on('dragend',e=>{this.remember();this.points[i]=this.pixel(e.lnglat);this.renderMap()});m.add(marker)});if(fit&&path.length)m.setFitView()},
 searchPlace(){if(!this.geo||!this.keyword)return;this.hint='搜索中…';this.places=[];let map=this.geo;AMap.plugin('AMap.PlaceSearch',()=>new AMap.PlaceSearch({city:this.city,citylimit:true,pageSize:5}).search(this.keyword,(state,res)=>{if(map!==this.geo)return;this.places=state==='complete'?res.poiList.pois.filter(x=>x.location):[];this.hint=this.places.length?'':'未找到地点，请调整关键词'}))},
 previewPts(b){if(!b.points.length)return '';let xs=b.points.map(p=>p[0]),ys=b.points.map(p=>p[1]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,z=Math.min(340/Math.max(1,Math.max(...xs)-Math.min(...xs)),185/Math.max(1,Math.max(...ys)-Math.min(...ys)));return b.points.map(([x,y])=>[200+(x-cx)*z,110+(y-cy)*z].join(',')).join(' ')},
 
@@ -8116,7 +8168,7 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
 <div class="bk-alias" @click.self="$refs.aliasInput.focus()">
 <span v-for="tag in aliasTags" :key="tag">{{tag}}<button type="button" :aria-label="'移除别名'+tag" @click="form.alias=aliasTags.filter(x=>x!==tag).join('、')">×</button></span>
 <input ref="aliasInput" aria-label="别名" placeholder="输入别名，回车添加" v-model="aliasDraft" @input="aliasInput" @paste="pasteAliases" @keydown.enter="if(!$event.isComposing&&$event.keyCode!==229){$event.preventDefault();addAlias()}" @blur="addAlias"></div>
-</article><article class="bk-fence"><h3 class="bi-head blue"><span><svg class="bi-mark" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 5L9 3L15 6L21 4V19L15 21L9 18L3 20ZM9 3V18M15 6V21"/></svg>电子围栏 <span v-if="!r.id" class="text-red-500">*</span></span><button class="link" @click="openMap">{{form.points.length?'编辑围栏':'绘制围栏'}}</button></h3><div class="map"><svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" role="button" tabindex="0" @keydown.enter="openMap" @click="openMap" aria-label="围栏预览"><path d="M66 -5 Q155 90 106 146 T125 230" fill="none" stroke="#b8dcf7" stroke-width="15"/><polygon :points="previewPts(form)" fill="#8b5cf638" stroke="#7552dc" stroke-width="2"/><text x="200" y="111" text-anchor="middle">{{form.points.length?form.name:'暂无电子围栏'}}</text></svg></div><small>电子围栏范围 · {{form.points.length}} 个边界点</small><small style="color:#c93e42" v-if="attempted&&!r.id&&!form.points.length">请绘制有效的电子围栏</small></article>
+</article><article class="bk-fence"><h3 class="bi-head blue"><span><svg class="bi-mark" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 5L9 3L15 6L21 4V19L15 21L9 18L3 20ZM9 3V18M15 6V21"/></svg>电子围栏 <span v-if="!r.id" class="text-red-500">*</span></span><button class="link" @click="openMap">{{form.points.length?'编辑围栏':'绘制围栏'}}</button></h3><div class="map" aria-label="围栏预览区域"><div ref="fencePreview" style="position:absolute;inset:0" :style="{visibility:fencePreviewOnline?'visible':'hidden'}"></div><svg v-if="!fencePreviewOnline" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" role="button" tabindex="0" @keydown.enter="openMap" @click="openMap" aria-label="围栏预览"><path d="M66 -5 Q155 90 106 146 T125 230" fill="none" stroke="#b8dcf7" stroke-width="15"/><polygon :points="previewPts(form)" fill="#8b5cf638" stroke="#7552dc" stroke-width="2"/><text x="200" y="111" text-anchor="middle">{{form.points.length?form.name:'暂无电子围栏'}}</text></svg></div><small>电子围栏范围 · {{form.points.length}} 个边界点 · 坐标系 GCJ-02</small><small v-if="fencePreviewHint" style="display:block;color:#94a3b8">{{fencePreviewHint}}</small><small style="color:#c93e42" v-if="attempted&&!r.id&&!form.points.length">请绘制有效的电子围栏</small></article>
 </div><template v-else-if="tab==='关联小区'">
 <bk-facilities v-if="r.id" :key="'homes'+r.id+pts(r)" :block="r" :community="true" :convert="lng" :pending="pts(r)!==pts(form)" :refreshing="relationBusy" @refresh="refreshRelations" @open-community="openCommunity"></bk-facilities>
 <p v-else class="box">保存板块后展示围栏内有效关联的小区。</p>
