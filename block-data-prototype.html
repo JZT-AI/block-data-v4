@@ -7709,9 +7709,8 @@ proof(b,k,val,source,at,links=[]){
  const refs=indices.length?indices.map(n=>{const [title,excerpt,claim]=bkSources[n];return {title,excerpt,claim,url:bkUrls[n]}}):
  facts.map((fact,i)=>({title:source,excerpt:fact,claim:conflict?'各样本距离标注不一':val.split('。')[0],mock:true,url:'#sample/'+encodeURIComponent(b.id)+'/'+encodeURIComponent(k)+'/'+i}))
  const people=b.name==='浐河西路'&&k==='产业与人口',transit=b.name==='浐河西路'&&k==='交通出行'
- const core=people?'沿线住宅可利用公交接驳，现有样本不足以判断居民主要在哪些区域工作。':transit?'到站便利性需要按小区判断。':conflict?'无法确定统一的到站步行距离。':val.split('。')[0]+'。'
- const summary=people?'小区资料列出了住宅位置和周边公交线路，但没有就业人数、通勤目的地或人口结构统计，因此只能描述出行条件。':transit?'小区资料列出公交线路，挂牌页标注距桃花潭站约1075米。资料未注明测距方式，不能直接换算成步行时间。':conflict?'三份样本分别标注约300米、800米和1000米，起点、终点及测距方式不明确，不能直接选用最短值。':(val.split('。').slice(1).join('。').trim()||refs.map(f=>f.claim).filter(x=>x!==core).join(' ')||'仅依据'+b.name+'的局部样本，未核实其他区域是否具备同样条件。')
- return {scope:[b.city,b.d,b.name].filter(Boolean).join(' · '),at,original:val,refs,core,summary}
+ const summary=people?'小区资料列出了沿线公交线路[1]，但没有居民就业地点或通勤流向统计。因此，只能确认沿线有公交接驳，无法判断居民主要在哪里工作。':transit?'小区周边有公交接驳[1]，一条挂牌信息标注距桃花潭站约1075米[2]。由于测距方式不明，不能据此推算步行时间。':conflict?'三份样本分别标注约300米[1]、800米[2]和1000米[3]。起点、终点及测距方式不明确，无法确定统一的到站步行距离。':indices.length?refs[0].excerpt.replace(/。$/,'')+'[1]。'+refs[0].claim:val.replace(/。|$/,'[1]。')
+ return {scope:[b.city,b.d,b.name].filter(Boolean).join(' · '),at,original:val,refs,summary}
 
 },
 record(b,k,x){
@@ -7720,6 +7719,15 @@ record(b,k,x){
  list.unshift({...b.meta[k],text:b.data[k],basis:b.source[k],proof:x?.proof?this.copy(x.proof):null})
 },
 stamp(b,k,how,x){b.meta??={};b.meta[k]={at:this.time(),who:how==='AI自动更新'?'系统':'张明',how};b.time=b.meta[k].at;this.record(b,k,x)},
+inlineSources(q){
+ return (q.summary||'未提供').split(/(\[\d+\])/g).map(text=>{
+ const id=/^\[(\d+)\]$/.exec(text)?.[1]
+ if(!id)return {text}
+ const f=q.refs?.[Number(id)-1]
+ if(!f||!(f.mock&&f.url?.startsWith('#sample/')||/^https?:\/\//i.test(f.url||'')))return {text:'〔原文链接不可用〕'}
+ return {text:'['+id+' '+(f.mock?'模拟资料':f.title.split(' · ')[0])+']',url:f.url,tip:[f.title,f.excerpt,f.claim].join(' · ')}
+ })
+},
 inspect(k,page,v,back=false){this.trace={k,page,v:v||this.r.history?.[k]?.[0],back}},
 
 
@@ -7823,7 +7831,7 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
 <small v-if="r.source[k]?.startsWith('范围已变')">范围已变，请复核</small><textarea rows="3" style="margin:12px 0 5px" :aria-label="k" v-model="form.data[k]" :placeholder="goals[k]"></textarea>
 <div class="bar"><small>更新方式 {{r.meta[k]?.how||'未更新'}} · 更新人 {{r.meta[k]?.who||'—'}} · 更新时间 {{r.meta[k]?.at||'—'}}</small>
 <div v-if="r.history?.[k]?.[0]?.proof&&!changed.includes(k)"><span v-if="r.meta[k]?.how==='AI分析后编辑'">原建议</span>
-<button class="link" @click="inspect(k,'引用资料')">引用资料（{{r.history[k][0].proof.refs.length}}）</button>
+
 <button class="link" @click="inspect(k,'分析详情')">分析详情</button></div>
 <small v-else-if="changed.includes(k)">未保存</small><small v-else>{{r.source[k]}}</small></div>
 <div v-if="tab==='房产供求'" data-stat style="margin-top:16px"><h3>平台内统计</h3><p class="box">统计维度待确定</p></div>
@@ -7850,7 +7858,7 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
 <div style="max-height:54vh;overflow:auto;padding-right:4px"><article style="width:100%;max-height:none;overflow:visible;box-sizing:border-box" v-for="x in suggestions" :key="x.k" :style="{borderColor:x.check?'#9c83ed':'#e2e8f0',padding:'15px 18px',marginBottom:'12px'}">
 <div class="bar"><label style="margin:0;font-weight:650"><input type="checkbox" v-model="x.check"> {{x.k}}</label><small>{{x.auto?'自动更新':'手动分析'}} · {{x.at||r.job.time}}</small></div>
 <div class="grid md:grid-cols-2 gap-4 mt-3"><div><small>当前内容</small><div style="white-space:pre-wrap;margin-top:6px;padding:10px;background:#f7f8fb;border-radius:7px">{{x.old||'暂无内容'}}</div><small class="mt-2">{{r.source[x.k]}}</small></div>
-<div><div class="bar"><small>AI 建议 · 可编辑</small><button v-if="x.draft!==null&&x.draft!==x.val" class="link" style="padding:0;font-size:12px" @click="x.draft=null">恢复原建议</button></div><textarea style="margin-top:6px" rows="3" :aria-label="x.k+'采用内容'" :value="x.draft??x.val" @input="x.draft=$event.target.value;x.check=true"></textarea><small v-if="x.draft!==null&&x.draft!==x.val">原建议　{{x.val}}</small><small class="mt-2"><button class="link" @click="inspect(x.k,'引用资料',x)">引用资料（{{x.proof.refs.length}}）</button><button class="link" @click="inspect(x.k,'分析详情',x)">分析详情</button></small></div></div></article>
+<div><div class="bar"><small>AI 建议 · 可编辑</small><button v-if="x.draft!==null&&x.draft!==x.val" class="link" style="padding:0;font-size:12px" @click="x.draft=null">恢复原建议</button></div><textarea style="margin-top:6px" rows="3" :aria-label="x.k+'采用内容'" :value="x.draft??x.val" @input="x.draft=$event.target.value;x.check=true"></textarea><small v-if="x.draft!==null&&x.draft!==x.val">原建议　{{x.val}}</small><small class="mt-2"><button class="link" @click="inspect(x.k,'分析详情',x)">分析详情</button></small></div></div></article>
 <div v-for="x in r.job.items.filter(x=>!x.done&&x.reason)" class="box">{{x.k}} · {{x.reason}}，原内容保留</div></div></template>
 <div v-if="r.job&&!r.job.busy&&!stale&&(pending||r.job.bad)" class="foot" style="justify-content:space-between"><small v-if="pending">已选 {{selectedCount}} 项将替换当前内容，未选的 {{suggestions.length-selectedCount}} 项建议将自动放弃，保留原内容。</small><button v-if="pending" class="pri" @click="apply">保存所选</button><template v-else-if="r.job.bad"><button @click="endRound">结束本次分析</button><button class="pri" @click="run(true)">重试失败项</button></template></div></template>
 </article></div><div v-if="msg" role="status" class="flash">{{msg}}</div>
@@ -7866,7 +7874,7 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
 <article v-for="(v,i) in r.history?.[trace.k]" :key="i" style="margin-bottom:14px">
 <strong>{{v.how}} · {{v.who}}</strong><b v-if="!i" style="color:#714ad0;float:right">当前版本</b><small>{{v.at}}</small>
 <p style="margin:12px 0;white-space:pre-wrap">{{v.text||'已清空'}}</p>
-<template v-if="v.proof"><button class="link" @click="inspect(trace.k,'引用资料',v,true)">引用资料（{{v.proof.refs.length}}）</button>
+<template v-if="v.proof">
 <button class="link" @click="inspect(trace.k,'分析详情',v,true)">分析详情</button>
 <details v-if="v.text!==v.proof.original"><summary>对照 AI 原建议</summary>{{v.proof.original}}</details></template>
 <small v-else>{{v.basis}}</small>
@@ -7874,15 +7882,9 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
 <template v-else-if="trace.v?.proof">
 <div v-for="q in [trace.v.proof]">
 <p style="font-size:13px;color:#64748b">{{q.scope}} · {{q.at}}<br>模拟分析 · 资料截止 2026-12-29</p>
-<div style="display:flex;gap:10px;margin:14px 0"><button v-for="n in ['引用资料','分析详情']" :class="trace.page===n?'pri':''" @click="trace.page=n">{{n}}</button></div>
 <p v-if="trace.v.how==='AI分析后编辑'" class="box">引用仅对应原建议，人工改写部分需单独核实。</p>
-<template v-if="trace.page==='引用资料'">
-<article v-for="(f,i) in q.refs" style="margin-bottom:14px"><strong>[{{i+1}}] {{f.title}}</strong>
-<small>{{f.mock?"模拟样本":"公开网页 · 内容摘要"}}</small>
-<p class="box">{{f.excerpt}}</p><small>支撑结论</small><p>{{f.claim}}</p>
-<a v-if="f.mock||f.url?.startsWith('https://')||f.url?.startsWith('http://')" :href="f.url" target="_blank" rel="noopener noreferrer" style="display:inline-block;color:#6941c6;margin-top:12px;text-decoration:underline">{{f.mock?'查看模拟资料':'查看原文'}} ↗</a>
-<small v-else>原文链接不可用</small></article></template>
-<article v-else><strong>决策核心</strong><p style="margin:8px 0 20px">{{q.core||'未提供'}}</p><strong>分析过程</strong><p style="margin-top:8px;white-space:pre-wrap">{{q.summary||'未提供'}}</p></article>
+<article style="margin-top:16px"><strong>分析过程</strong>
+<p style="margin-top:8px;line-height:2;white-space:pre-wrap"><template v-for="(part,i) in inlineSources(q)" :key="i"><a v-if="part.url" :href="part.url" target="_blank" rel="noopener noreferrer" :title="part.tip" :aria-label="part.tip" style="display:inline;color:#6238c7;font-size:13px;white-space:nowrap;margin:0 3px;text-decoration:underline;text-underline-offset:3px">{{part.text}} ↗</a><template v-else>{{part.text}}</template></template></p></article>
 </div></template></div></aside></div>
 </div>`});
 if(location.hash.startsWith('#sample/')){
