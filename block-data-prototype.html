@@ -8342,15 +8342,15 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
 <div v-for="q in [trace.v.proof]">
 <p style="font-size:13px;color:#64748b">{{q.scope}} · {{q.at}}<br>示例数据 · 资料截止 2026-12-30</p>
 <article style="margin-top:16px"><strong>分析说明</strong>
-<p style="margin-top:8px;line-height:2;white-space:pre-wrap"><template v-for="(part,i) in inlineSources(q)" :key="i"><a v-if="part.number" :href="'#bk-analysis-fact-'+part.number" :aria-label="'查看事实依据 '+part.number" @click.prevent="jumpToFact(part.number)" style="color:#5835b0;font-weight:600;margin:0 2px;text-decoration:underline;text-underline-offset:3px">{{part.text}}</a><template v-else>{{part.text}}</template></template></p></article>
+<p style="margin-top:8px;line-height:2;white-space:pre-wrap"><template v-for="(part,i) in inlineSources(q)" :key="i"><a v-if="part.number" :href="'#bk-analysis-fact-'+part.number" :aria-label="'查看事实依据 '+part.number" @click.prevent="jumpToFact(part.number)" style="color:#5835b0 !important;font-weight:600;margin:0 2px;text-decoration:underline;text-underline-offset:3px">{{part.text}}</a><template v-else>{{part.text}}</template></template></p></article>
 <article style="margin-top:16px"><strong>事实依据</strong>
 <ol v-if="q.refs?.length" style="margin:8px 0;padding-left:24px">
 <li v-for="(fact,index) in q.refs" :key="index" :id="'bk-analysis-fact-'+(index+1)" tabindex="-1" style="margin-bottom:12px;scroll-margin:12px">
 <div><b style="color:#5835b0">[{{index+1}}]</b> {{fact.excerpt}}</div>
 <small v-if="fact.internal">平台数据<template v-if="fact.retrieved"> · 采集 {{fact.retrieved}}</template></small>
 <small v-else>
-<a v-if="hasFactLink(fact)" :href="fact.url" target="_blank" rel="noopener noreferrer" style="color:#5835b0;font-weight:600;text-decoration:underline;text-underline-offset:3px">{{fact.title||'查看原文'}} ↗</a>
-<span v-else-if="fact.title" style="color:#5835b0;font-weight:600">{{fact.title}}</span>
+<a v-if="hasFactLink(fact)" :href="fact.url" target="_blank" rel="noopener noreferrer" style="color:#5835b0 !important;font-weight:600;text-decoration:underline;text-underline-offset:3px">{{fact.title||'查看原文'}} ↗</a>
+<span v-else-if="fact.title" style="color:#5835b0 !important;font-weight:600">{{fact.title}}</span>
 <span v-if="fact.publisher" style="color:#64748b"><template v-if="fact.title||hasFactLink(fact)"> · </template>{{fact.publisher}}</span><span v-if="fact.published" style="color:#64748b"> · {{fact.published}}</span>
 </small>
 <div v-if="fact.scope" style="color:#64748b;font-size:12px;margin-top:2px">{{fact.scope}}</div>
