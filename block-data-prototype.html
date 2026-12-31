@@ -11,7 +11,31 @@
     <script src="assets/vue.js"></script>
     <script src="assets/chart.js"></script>
     <script src="assets/exceljs.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js" integrity="sha384-wLhprpjsmjc/XYIcF+LpMxd8yS1gss6jhevOp6F6zhiIoFK6AmHtm4bGKtehTani" crossorigin="anonymous"></script>
     <style>
+        .bk-research-outline { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 8px; }
+        .bk-research-outline ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 4px 18px; max-height: 200px; overflow: auto; margin-top: 8px; }
+        .bk-research-outline a { display: block; padding: 4px 0; color: #5835b0; overflow-wrap: anywhere; }
+        .bk-research-outline a:hover, .bk-research-body a:hover { text-decoration: underline; }
+        .bk-research-body { max-width: 88ch; margin: 24px auto 0; line-height: 1.8; overflow-wrap: anywhere; }
+        .bk-research-body h1, .bk-research-body h2, .bk-research-body h3,
+        .bk-research-body h4, .bk-research-body h5, .bk-research-body h6 { margin: 1.45em 0 .5em; font-weight: 700; line-height: 1.4; scroll-margin-top: 24px; }
+        .bk-research-body h1 { font-size: 1.55em; }
+        .bk-research-body h2 { font-size: 1.3em; border-bottom: 1px solid var(--line-soft); padding-bottom: .35em; }
+        .bk-research-body h3 { font-size: 1.15em; }
+        .bk-research-body p, .bk-research-body blockquote, .bk-research-body pre { margin: .65em 0; }
+        .bk-research-body ul, .bk-research-body ol { padding-inline-start: 1.6em; }
+        .bk-research-body ul { list-style: disc; }
+        .bk-research-body ol { list-style: decimal; }
+        .bk-research-body li { margin: .25em 0; }
+        .bk-research-body a { color: #5835b0; text-decoration: underline; }
+        .bk-research-body blockquote { border-inline-start: 3px solid #c4b5fd; padding-inline-start: 1em; color: var(--text-muted); }
+        .bk-research-body hr { margin: 1.4em 0; border-color: var(--line-soft); }
+        .bk-research-body pre, .bk-research-table { overflow: auto; }
+        .bk-research-table { margin: 1em 0; }
+        .bk-research-body table { border-collapse: collapse; font-size: .92em; }
+        .bk-research-body th, .bk-research-body td { padding: .55em .65em; border: 1px solid var(--line-soft); white-space: normal; vertical-align: top; }
+        .bk-research-body th { background: #f6f4ff; }
         .location-filter-input::-webkit-search-cancel-button { display: none; }
         :root {
             --brand-primary: #4f46e5;
@@ -7881,6 +7905,25 @@ researchReports(){
   }];
 },
 selectedResearchVersion(){return this.activeResearch?.versions[this.researchVersion]},
+researchDocument(){
+  const body = this.selectedResearchVersion?.body || '';
+  if(!window.markdownit) return {html:null, outline:[]};
+  const markdown = window.markdownit({html:false, linkify:true});
+  const doc = document.createElement('template');
+  doc.innerHTML = markdown.render(body);
+  const outline = [...doc.content.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((heading,index)=>{
+    heading.id = 'bk-research-heading-'+index;
+    heading.tabIndex = -1;
+    return {id:heading.id,text:heading.textContent};
+  });
+  for(const table of doc.content.querySelectorAll('table')){
+    const wrap = document.createElement('div');
+    wrap.className = 'bk-research-table';
+    table.before(wrap);
+    wrap.append(table);
+  }
+  return {html:doc.innerHTML, outline};
+},
 aliasTags(){return this.splitAliases(this.form?.alias||'')},
 baseChanges(){if(!this.r||!this.form)return 0
  return ['name','d','points','alias'].filter(k=>k==='alias'?this.splitAliases((this.form.alias||String())+'、'+this.aliasDraft).join('、')!==this.splitAliases(this.r.alias).join('、'):JSON.stringify(this.form[k])!==JSON.stringify(this.r[k])).length},
@@ -7897,6 +7940,12 @@ this.applyRealClient(this.realClient);
 if(BK_REAL_ANALYSES['内部DS']){const keep=this.realClient;this.applyRealClient('内部DS');this.realClient=keep;}
 },mounted(){this.outside=e=>{if(!this.$refs.picker?.contains(e.target))this.areaOpen=false};document.addEventListener('pointerdown',this.outside)},beforeUnmount(){document.removeEventListener('pointerdown',this.outside);this.destroyFencePreview()},watch:{tab(v){this.areaOpen=false;if(v===this.tabs[0]){this.$nextTick(()=>this.ensureFencePreview())}else{this.destroyFencePreview()}},r(v){this.areaOpen=false;this.destroyFencePreview();if(v&&this.tab===this.tabs[0]){this.$nextTick(()=>this.ensureFencePreview())}},'form.points':{handler(){if(this.fencePreviewMap)this.$nextTick(()=>this.renderFencePreview(true))},deep:true},'r.points':{handler(){if(this.fencePreviewMap)this.$nextTick(()=>this.renderFencePreview(true))},deep:true},modal(v){if(v!=='编辑围栏'&&this.geo){this.geo.destroy();this.geo=null}},city(v){this.trace=null;if(this.r&&v===this.r.city)return;if(this.dirty&&!confirm('放弃当前板块未保存的修改？')){this.$root.currentCity=this.r.city;return}this.r=null;this.modal='';this.reset()},menu(){this.trace=null;this.modal=''}},
 methods:{
+jumpToResearchHeading(id){
+  const heading = this.$refs.researchBody?.querySelector('#'+id);
+  if(!heading) return;
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'start'});
+},
 splitAliases(v){return [...new Set((v||'').split(/[、,，\r\n]/).map(x=>x.trim()).filter(Boolean))]},
 addAlias(){if(!this.form)return;this.form.alias=this.splitAliases((this.form.alias||'')+'、'+this.aliasDraft).join('、');this.aliasDraft=''},
 aliasInput(e){if(e.isComposing)return;this.aliasDraft=e.target.value;if(/[、,，]/.test(this.aliasDraft))this.addAlias()},
@@ -8245,7 +8294,14 @@ for(let x of this.suggestions){if(x.check){x.saved=(x.draft??x.val).trim();if(b.
     </div>
     <p style="margin-top:6px;line-height:1.65">{{selectedResearchVersion.changes}}</p>
   </section>
-  <div aria-label="研报正文" style="margin-top:18px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere">{{selectedResearchVersion.body}}</div>
+  <nav v-if="researchDocument.outline.length" aria-label="研报目录" class="bk-research-outline">
+    <strong>目录</strong>
+    <ul><li v-for="heading in researchDocument.outline" :key="heading.id">
+      <a :href="'#'+heading.id" @click.prevent="jumpToResearchHeading(heading.id)">{{heading.text}}</a>
+    </li></ul>
+  </nav>
+  <div v-if="researchDocument.html!==null" ref="researchBody" aria-label="研报正文" class="bk-research-body" v-html="researchDocument.html"></div>
+  <div v-else aria-label="研报正文" class="bk-research-body" style="white-space:pre-wrap">{{selectedResearchVersion.body}}</div>
 </article>
 </template><template v-else>
 <bk-supply v-if="tab==='房产供求'" :block="r"></bk-supply>
