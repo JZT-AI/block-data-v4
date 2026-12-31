@@ -7881,6 +7881,7 @@ rows(){return this.local.filter(b=>(!this.district||b.d.split('、').includes(th
 researchReports(){
   if(!this.r?.id) return [];
   const versions = this.r.researchVersions || [];
+  if(this.r.id==='BK-3001') return versions.map(v=>({title:this.r.name+'板块调研报告（'+(v.label||'外部研报').replace(/研报$/,'')+'）',versions:[{label:'第 1 版',cutoff:v.cutoff,updated:v.updated,changes:v.changes||'首次调研',body:v.body}]}));
   if(this.r.id!=='BK-2001') return versions.length ? [{title:this.r.name+'板块调研报告',versions}] : [];
   return [{
     title: this.r.name+'板块调研报告',
