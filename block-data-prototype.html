@@ -7881,7 +7881,13 @@ rows(){return this.local.filter(b=>(!this.district||b.d.split('、').includes(th
 researchReports(){
   if(!this.r?.id) return [];
   const versions = this.r.researchVersions || [];
-  if(this.r.id==='BK-3001') return versions.map(v=>({title:this.r.name+'板块调研报告（'+(v.label||'外部研报').replace(/研报$/,'')+'）',versions:[{label:'第 1 版',cutoff:v.cutoff,updated:v.updated,changes:v.changes||'首次调研',body:v.body}]}));
+  if(this.r.id==='BK-3001'){
+    const clientMap={WorkBuddy:'WorkBuddy',Kimi:'Kimi',Doubao:'豆包',DSH:'DSH',GPT:'GPT','千问-DS4':'千问-DS4'};
+    const targetClient=clientMap[this.realClient]||this.realClient;
+    const v=(versions||[]).find(x=>(x.label||'').replace(/研报$/,'')===targetClient);
+    if(!v) return [];
+    return [{title:this.r.name+'板块调研报告',versions:[{label:'第 1 版',cutoff:v.cutoff,updated:v.updated,changes:'外部客户端研报来源：'+targetClient,body:v.body}]}];
+  }
   if(this.r.id!=='BK-2001') return versions.length ? [{title:this.r.name+'板块调研报告',versions}] : [];
   return [{
     title: this.r.name+'板块调研报告',
@@ -7966,6 +7972,7 @@ switchRealClient(name){
  if(this.r?.realSample&&this.dirty&&!confirm('切换示例数据将放弃未保存修改，是否继续？'))return;
  this.applyRealClient(name);
  if(this.r?.realSample)this.loadForm();
+ this.activeResearch=null;this.researchVersion=0;
  this.trace=null;this.notice('已切换至 '+name+' 示例数据')
 },
 realFieldProof(r,k){const p=this.realProofs?.[r?.id]?.[k];return r?.realSample?p:null},
